@@ -45,6 +45,7 @@ public class MainActivity extends Activity {
         }
         web.getSettings().setBlockNetworkImage(true);
         web.setWebViewClient(new WebViewClient());
+        web.loadUrl("about:blank");
         web.setVisibility(View.INVISIBLE);
         ui.addJavascriptInterface(new Bridge(), "Android");
 
@@ -60,8 +61,12 @@ public class MainActivity extends Activity {
     private void read(String url, String js, String callback, String key) {
         final int id = ++job;
         web.stopLoading();
-        web.loadUrl(url);
-        poll(id, js, callback, key, 0);
+        // Eski sayfa işaretlenir ki yenisi gelmeden onun verisi okunmasın.
+        web.evaluateJavascript("window.__eski=1", v -> {
+            if (id != job) return;
+            web.loadUrl(url);
+            poll(id, "(window.__eski||document.readyState==='loading')?null:" + js, callback, key, 0);
+        });
     }
 
     private void poll(int id, String js, String callback, String key, int tries) {
